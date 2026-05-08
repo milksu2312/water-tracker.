@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Water Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #191919;
+    --bg-2:      #202020;
+    --bg-3:      #2d2d2d;
+    --bg-4:      #373737;
+    --text-1:    #e6e6e6;
+    --text-2:    #9b9b9b;
+    --text-3:    #555555;
+    --border:    rgba(255,255,255,0.07);
+    --border-2:  rgba(255,255,255,0.11);
+    --blue:      #5b9bd5;
+    --blue-soft: rgba(91,155,213,0.1);
+    --blue-mid:  rgba(91,155,213,0.25);
+    --success:   #4a9e7a;
+    --success-soft: rgba(74,158,122,0.12);
+    --danger:    #c07070;
+    --danger-soft: rgba(155,74,74,0.12);
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text-1);
+    min-height: 100vh;
+    padding: 1.75rem 1.25rem 3rem;
+    display: flex;
+    justify-content: center;
+  }
+
+  .wrap { width: 100%; max-width: 460px; }
+
+  .header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin-bottom: 1.75rem;
+  }
+
+  .title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 26px;
+    font-weight: 400;
+    color: var(--text-1);
+    letter-spacing: -0.3px;
+  }
+
+  .title span { color: var(--blue); }
+
+  .date-badge {
+    font-size: 11px;
+    color: var(--text-3);
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    padding-bottom: 2px;
+  }
+
+  .card {
+    background: var(--bg-2);
+    border: 0.5px solid var(--border-2);
+    border-radius: 12px;
+    padding: 1.1rem 1.4rem;
+    margin-bottom: 10px;
+  }
+
+  .card-label {
+    font-size: 10px;
+    color: var(--text-3);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    margin-bottom: 0.7rem;
+  }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .stat {
+    background: var(--bg-2);
+    border: 0.5px solid var(--border-2);
+    border-radius: 12px;
+    padding: 0.9rem 0.75rem;
+    text-align: center;
+  }
+
+  .stat-val {
+    font-family: 'DM Serif Display', serif;
+    font-size: 24px;
+    color: var(--text-1);
+    line-height: 1;
+    margin-bottom: 5px;
+  }
+
+  .stat-val.blue { color: var(--blue); }
+
+  .stat-label {
+    font-size: 10px;
+    color: var(--text-3);
+    text-transform: uppercase;
+    letter-spacing: 0.9px;
+  }
+
+  .progress-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+
+  .progress-pct {
+    font-family: 'DM Serif Display', serif;
+    font-size: 18px;
+    color: var(--blue);
+  }
+
+  .bar-track {
+    background: var(--bg-4);
+    border-radius: 99px;
+    height: 5px;
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    border-radius: 99px;
+    background: var(--blue);
+    transition: width 0.45s cubic-bezier(.4,0,.2,1);
+  }
+
+  .success-msg {
+    display: none;
+    background: var(--success-soft);
+    border: 0.5px solid rgba(74,158,122,0.25);
+    border-radius: 10px;
+    padding: 9px 14px;
+    font-size: 13px;
+    color: var(--success);
+    margin-bottom: 10px;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .success-msg.show { display: flex; }
+
+  .goal-row { display: flex; align-items: center; gap: 14px; }
+
+  .goal-val {
+    font-family: 'DM Serif Display', serif;
+    font-size: 22px;
+    color: var(--blue);
+    white-space: nowrap;
+    min-width: 75px;
+    text-align: right;
+  }
+
+  input[type=range] {
+    -webkit-appearance: none;
+    flex: 1;
+    height: 3px;
+    border-radius: 99px;
+    background: var(--bg-4);
+    outline: none;
+    cursor: pointer;
+  }
+
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: var(--blue);
+    border: 3px solid var(--bg-2);
+    cursor: pointer;
+    transition: transform 0.15s;
+  }
+
+  input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.3); }
+
+  .quick-add { display: flex; gap: 7px; flex-wrap: wrap; }
+
+  .qa-btn {
+    flex: 1;
+    min-width: 65px;
+    padding: 9px 6px;
+    border-radius: 10px;
+    border: 0.5px solid var(--border-2);
+    background: var(--bg-3);
+    color: var(--text-2);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+    text-align: center;
+  }
+
+  .qa-btn:hover { background: var(--blue-soft); border-color: var(--blue-mid); color: var(--blue); }
+  .qa-btn:hover .qa-amount { color: var(--blue); }
+
+  .qa-amount {
+    font-family: 'DM Serif Display', serif;
+    font-size: 18px;
+    display: block;
+    color: var(--text-1);
+    line-height: 1.2;
+  }
+
+  .qa-unit { font-size: 9px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-3); }
+
+  .cups-grid { display: flex; flex-wrap: wrap; gap: 7px; }
+
+  .cup {
+    width: 48px;
+    height: 56px;
+    border-radius: 10px;
+    border: 0.5px solid var(--border-2);
+    background: var(--bg-3);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s, transform 0.12s;
+    gap: 3px;
+  }
+
+  .cup:hover { transform: translateY(-2px); border-color: rgba(91,155,213,0.4); }
+  .cup.filled { background: var(--blue-soft); border-color: var(--blue-mid); }
+  .cup svg { width: 20px; height: 20px; stroke: var(--text-3); }
+  .cup.filled svg { stroke: var(--blue); }
+  .cup-ml { font-size: 9px; color: var(--text-3); }
+  .cup.filled .cup-ml { color: var(--blue); }
+
+  .actions { display: flex; gap: 8px; margin-bottom: 10px; }
+
+  .btn {
+    flex: 1;
+    padding: 9px 12px;
+    border-radius: 10px;
+    border: 0.5px solid var(--border-2);
+    background: var(--bg-2);
+    color: var(--text-2);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .btn:hover { background: var(--bg-3); color: var(--text-1); }
+  .btn.reset { color: var(--danger); border-color: rgba(155,74,74,0.2); }
+  .btn.reset:hover { background: var(--danger-soft); }
+
+  .log-list {
+    display: flex;
+    flex-direction: column;
+    max-height: 120px;
+    overflow-y: auto;
+  }
+
+  .log-list::-webkit-scrollbar { width: 3px; }
+  .log-list::-webkit-scrollbar-track { background: transparent; }
+  .log-list::-webkit-scrollbar-thumb { background: var(--bg-4); border-radius: 99px; }
+
+  .log-item {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    color: var(--text-2);
+    padding: 7px 0;
+    border-bottom: 0.5px solid var(--border);
+  }
+
+  .log-item:last-child { border-bottom: none; }
+  .log-item span:last-child { color: var(--blue); font-weight: 500; }
+  .log-empty { font-size: 13px; color: var(--text-3); font-style: italic; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .wrap > * { animation: fadeUp 0.35s ease both; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="header">
+    <h1 class="title">water <span>tracker</span></h1>
+    <div class="date-badge" id="date-label"></div>
+  </div>
+
+  <div class="stats">
+    <div class="stat">
+      <div class="stat-val blue" id="stat-consumed">0</div>
+      <div class="stat-label">ml tomados</div>
+    </div>
+    <div class="stat">
+      <div class="stat-val" id="stat-remaining">2000</div>
+      <div class="stat-label">ml restantes</div>
+    </div>
+    <div class="stat">
+      <div class="stat-val" id="stat-glasses">0</div>
+      <div class="stat-label">vasos</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="progress-top">
+      <div class="card-label" style="margin-bottom:0">progreso</div>
+      <div class="progress-pct" id="pct-label">0%</div>
+    </div>
+    <div style="margin-top:8px">
+      <div class="bar-track"><div class="bar-fill" id="bar" style="width:0%"></div></div>
+    </div>
+  </div>
+
+  <div class="success-msg" id="success-msg">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+    ¡Meta alcanzada! Excelente hidratación hoy.
+  </div>
+
+  <div class="card">
+    <div class="card-label">meta diaria</div>
+    <div class="goal-row">
+      <input type="range" id="goal-range" min="1000" max="4000" step="250" value="2000" oninput="updateGoal(this.value)">
+      <div class="goal-val" id="goal-label">2000 ml</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-label">agregar rápido</div>
+    <div class="quick-add">
+      <button class="qa-btn" onclick="addAmount(150)"><span class="qa-amount">150</span><span class="qa-unit">vaso chico</span></button>
+      <button class="qa-btn" onclick="addAmount(200)"><span class="qa-amount">200</span><span class="qa-unit">vaso</span></button>
+      <button class="qa-btn" onclick="addAmount(250)"><span class="qa-amount">250</span><span class="qa-unit">vaso grande</span></button>
+      <button class="qa-btn" onclick="addAmount(500)"><span class="qa-amount">500</span><span class="qa-unit">botella</span></button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-label">vasos del día</div>
+    <div class="cups-grid" id="cups-grid"></div>
+  </div>
+
+  <div class="actions">
+    <button class="btn" onclick="addCustom()">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      cantidad personalizada
+    </button>
+    <button class="btn reset" onclick="resetAll()">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.5"/></svg>
+      reiniciar
+    </button>
+  </div>
+
+  <div class="card">
+    <div class="card-label">registro de hoy</div>
+    <div class="log-list" id="log-list">
+      <div class="log-empty">Sin registros aún.</div>
+    </div>
+  </div>
+
+</div>
+<script>
+  let goal = 2000, consumed = 0, log = [];
+
+  const d = new Date();
+  const dias = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+  const meses = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  document.getElementById('date-label').textContent = dias[d.getDay()] + ' ' + d.getDate() + ' ' + meses[d.getMonth()];
+
+  function updateGoal(v) {
+    goal = parseInt(v);
+    document.getElementById('goal-label').textContent = goal + ' ml';
+    render();
+  }
+
+  function addAmount(ml) {
+    consumed = Math.min(consumed + ml, Math.round(goal * 1.5));
+    const now = new Date();
+    const t = now.getHours().toString().padStart(2,'0') + ':' + now.getMinutes().toString().padStart(2,'0');
+    log.unshift({ t, ml });
+    render();
+  }
+
+  function addCustom() {
+    const val = prompt('¿Cuántos ml querés agregar?', '200');
+    const n = parseInt(val);
+    if (!isNaN(n) && n > 0) addAmount(n);
+  }
+
+  function resetAll() {
+    if (!confirm('¿Reiniciar el tracker de hoy?')) return;
+    consumed = 0; log = []; render();
+  }
+
+  function buildCups() {
+    const grid = document.getElementById('cups-grid');
+    grid.innerHTML = '';
+    const count = Math.ceil(goal / 250);
+    const perCup = Math.round(goal / count);
+    const filled = Math.floor(consumed / perCup);
+    for (let i = 0; i < count; i++) {
+      const btn = document.createElement('button');
+      btn.className = 'cup' + (i < filled ? ' filled' : '');
+      btn.innerHTML = `
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 8l1 12h12l1-12H5z"/>
+          <path d="M3 8h18"/>
+          ${i < filled ? '<path d="M9 13c1 1.5 5 1.5 6 0"/>' : ''}
+        </svg>
+        <span class="cup-ml">${perCup}</span>`;
+      if (i >= filled) btn.onclick = () => addAmount(perCup);
+      grid.appendChild(btn);
+    }
+  }
+
+  function render() {
+    const pct = Math.min(Math.round((consumed / goal) * 100), 100);
+    document.getElementById('bar').style.width = pct + '%';
+    document.getElementById('pct-label').textContent = pct + '%';
+    document.getElementById('stat-consumed').textContent = consumed;
+    document.getElementById('stat-remaining').textContent = Math.max(0, goal - consumed);
+    document.getElementById('stat-glasses').textContent = Math.floor(consumed / 250);
+    document.getElementById('success-msg').className = 'success-msg' + (consumed >= goal ? ' show' : '');
+    buildCups();
+    const logEl = document.getElementById('log-list');
+    logEl.innerHTML = log.length === 0
+      ? '<div class="log-empty">Sin registros aún.</div>'
+      : log.map(e => `<div class="log-item"><span>${e.t}</span><span>+${e.ml} ml</span></div>`).join('');
+  }
+
+  render();
+</script>
+</body>
+</html>
